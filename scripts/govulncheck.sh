@@ -14,7 +14,7 @@ exclude_file="$(cd "$(dirname "$exclude_file")" && pwd)/$(basename "$exclude_fil
 cd "$repo_root"
 
 # Build JSON array of excluded vuln IDs from the text file (strips comments and blank lines).
-excludeVulns="$(grep -v '^#' "$exclude_file" | grep -v '^[[:space:]]*$' | jq -Rnc '[inputs]')"
+excludeVulns="$(jq -Rnc '[inputs | select(test("^#|^\\s*$") | not)]' "$exclude_file")"
 export excludeVulns
 
 json="$(govulncheck -json ./... || true)"
