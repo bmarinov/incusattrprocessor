@@ -17,7 +17,7 @@ log=$(timeout 5s "${binary}" \
     --config "${config}" \
     --feature-gates=service.profilesSupport 2>&1 || true)
 
-if ! grep -q "Ready" <<<"${log}"; then
+if ! grep -q "Everything is ready" <<<"${log}"; then
     echo "${log}" >&2
     echo "Collector did not become ready" >&2
     exit 1
