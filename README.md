@@ -53,7 +53,7 @@ Add the processor to the [OCB](https://opentelemetry.io/docs/collector/extend/oc
 
 ```yaml
 processors:
-  - gomod: github.com/bmarinov/incusattrprocessor v0.1.0
+  - gomod: github.com/bmarinov/incusattrprocessor v0.4.0
 ```
 
 
