@@ -91,6 +91,8 @@ Benchmark results are in [BENCHMARKS.md](./BENCHMARKS.md); regenerate with `scri
 
 Running `./scripts/test-integration.sh` will set up a VM with Incus and run all tests, including the client integration suite.
 
+`INCUS_CHANNEL` selects the Incus version from the [Zabbly](https://github.com/zabbly/incus) packages: `stable` (default, latest 7.x), `lts-7.0` or `lts-6.0`.
+
 The tests require `INCUS_SOCKET` to be set.  
 The HTTPS client tests also require the following env vars:
 - `INCUS_HTTPS_URL`

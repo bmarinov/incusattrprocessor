@@ -6,16 +6,21 @@
 #   ./scripts/start-incus-vm.sh
 #   INCUS_SOCKET=/tmp/incus-test.sock go test ./...
 #   ./scripts/stop-incus-vm.sh
+#
+# INCUS_CHANNEL selects the Zabbly package channel: stable (default), lts-7.0, lts-6.0.
 
 set -euo pipefail
 
 INCUS_SOCKET="${INCUS_SOCKET:-/tmp/incus-test.sock}"
+INCUS_CHANNEL="${INCUS_CHANNEL:-stable}"
 
 dir="$(cd "$(dirname "$0")/.." && pwd)"
 cache="${HOME}/.cache/incus-test-vm"
 # TODO: any smaller image eg for CI?
-image_url="https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
-image_cache="${cache}/noble-base.qcow2"
+# Incus 7 needs kernel >= 6.12:
+image_url="https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img"
+image_cache="${cache}/resolute-base.qcow2"
+zabbly_key="${cache}/zabbly.asc"
 
 ssh_key="${cache}/id_ed25519"
 ssh_port=2299
@@ -50,12 +55,17 @@ if [[ ! -f "${image_cache}" ]]; then
   mv "${image_cache}.tmp" "${image_cache}"
 fi
 
+if [[ ! -f "${zabbly_key}" ]]; then
+  curl -fsSL -o "${zabbly_key}" https://pkgs.zabbly.com/key.asc
+fi
+
 disk="${run}/disk.qcow2"
 rm -f "${disk}"
 qemu-img create -f qcow2 -b "${image_cache}" -F qcow2 "${disk}" 10G >/dev/null
 
 preseed_b64=$(base64 -w0 < "${dir}/scripts/incus-init-preseed.yaml")
 client_cert_b64=$(base64 -w0 < "${client_cert}")
+zabbly_key_b64=$(base64 -w0 < "${zabbly_key}")
 
 # cloud-init
 cat > "${run}/user-data" <<EOF
@@ -65,6 +75,16 @@ ssh_authorized_keys:
 packages:
   - incus
 write_files:
+  - path: /etc/apt/keyrings/zabbly.asc
+    encoding: b64
+    content: ${zabbly_key_b64}
+  - path: /etc/apt/sources.list.d/zabbly-incus.sources
+    content: |
+      Types: deb
+      URIs: https://pkgs.zabbly.com/incus/${INCUS_CHANNEL}
+      Suites: resolute
+      Components: main
+      Signed-By: /etc/apt/keyrings/zabbly.asc
   - path: /tmp/incus-preseed.yaml
     encoding: b64
     content: ${preseed_b64}
@@ -118,6 +138,10 @@ printf ' ready\n' >&2
 printf 'Waiting for cloud-init' >&2
 ssh "${ssh_opts[@]}" ubuntu@127.0.0.1 "cloud-init status --wait >/dev/null 2>&1; true" 2>/dev/null
 printf ' done\n' >&2
+
+# exit if the package install failed:
+incus_version=$(ssh "${ssh_opts[@]}" ubuntu@127.0.0.1 incus --version)
+printf 'Incus %s (%s)\n' "${incus_version}" "${INCUS_CHANNEL}" >&2
 
 # Forward the Incus socket to localhost.
 # Keep 'sleep infinity': with -N sshd seems to skip initgroups(3) -> perm err.
