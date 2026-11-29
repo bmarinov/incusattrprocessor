@@ -16,7 +16,7 @@ The processor is in early preview/alpha. OTEL profiles are in alpha.
 Note: run collector with `--feature-gates=service.profilesSupport` to enable profiling.
 
 ## Prerequisites
-- Host running Incus with LXC containers
+- Host running Incus 6.0 LTS or newer, with LXC containers. Tested on 6.0 LTS, 7.0 LTS and 7.7; 7.x is officially supported from this release on.
 - [opentelemetry-ebpf-profiler](https://github.com/open-telemetry/opentelemetry-ebpf-profiler) to collect samples upstream
 - Supported [Linux kernel](https://github.com/open-telemetry/opentelemetry-ebpf-profiler#supported-linux-kernel-version) version for the eBPF profiler
 
@@ -91,12 +91,14 @@ Benchmark results are in [BENCHMARKS.md](./BENCHMARKS.md); regenerate with `scri
 
 Running `./scripts/test-integration.sh` will set up a VM with Incus and run all tests, including the client integration suite.
 
+`INCUS_CHANNEL` selects the Incus version from the [Zabbly](https://github.com/zabbly/incus) packages: `stable` (default, latest 7.x), `lts-7.0` or `lts-6.0`.
+
 The tests require `INCUS_SOCKET` to be set.  
 The HTTPS client tests also require the following env vars:
 - `INCUS_HTTPS_URL`
-- `INCUS_HTTPS_CLIENT_CERT`
-- `INCUS_HTTPS_CLIENT_KEY`
-- `INCUS_HTTPS_SERVER_CERT`
+- `INCUS_CLIENT_CERT`
+- `INCUS_CLIENT_KEY`
+- `INCUS_SERVER_CERT`
 
 To run and debug the tests in VSCode:
 `settings.json`:
